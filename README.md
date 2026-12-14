@@ -13,7 +13,9 @@ The suppliers are fictional. The rules are real.
 
 ## Play
 
-Open `index.html` in a browser. It is a single file with no build step.
+**Play online:** https://jmayes14.github.io/clean-chain/
+
+Or open `index.html` in a browser. It is a single file with no build step.
 
 - **Start the investigation** to play, or **Watch the computer play** to see a full game.
 - Drag to move the map, scroll or pinch to zoom, right-drag to turn.
