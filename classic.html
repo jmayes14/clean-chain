@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clean Chain</title>
+<meta name="claude:search" content="Clean Chain is a learning game about supply chain management and forced labor. Players trace a random mystery product from final assembly upstream to raw materials, choose between fictional suppliers, and explain why each one is acceptable under US Uyghur forced labor rules and ILO indicators. Each right answer earns a part, and at the end the parts assemble in 3D. A quiz game and supply chain simulator in a bold black, white and red Swiss style.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f1f1f1,#1a1a1a);--red:#e4002b;--redbg:light-dark(#fde6ea,#3a0b14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{border-top:10px solid var(--ink)}
+header .in{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(38px,6vw,56px);line-height:1;margin:0;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0 0 10px;font-weight:800;font-stretch:112%}
+h3{font-size:19px;line-height:1.2;margin:0 0 4px;font-weight:800}
+p{margin:0 0 10px}
+.lead{max-width:62ch;color:var(--mute);margin:8px 0 0;font-size:17px}
+.stats{display:flex;gap:28px}
+.stat b{display:block;font-size:44px;line-height:1;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:0;padding:0;list-style:none}
+.ladder li{flex:1 1 120px;border-top:4px solid var(--soft);padding:8px 4px 0;font-size:13px;color:var(--mute);line-height:1.3}
+.ladder li b{display:block;color:var(--ink);font-size:14px}
+.ladder li.done{border-color:var(--ink)}.ladder li.now{border-color:var(--red)}.ladder li.now b{color:var(--red)}
+.dir{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px}
+main .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){main .in{grid-template-columns:minmax(0,1fr)}}
+.bench{position:relative;background:var(--soft);aspect-ratio:1/0.9;max-height:72vh;width:100%}
+.bench canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.bench .tag{position:absolute;left:14px;top:12px;font-weight:800;font-size:15px}
+.bench .tag span{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.bench .q{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,16vw,170px);font-weight:800;color:var(--mute);opacity:.35;pointer-events:none}
+.bench .q[hidden]{display:none}
+.bench .hint{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute)}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:0;list-style:none}
+.parts li{font-size:13px;padding:4px 10px;border:2px solid var(--soft);color:var(--mute)}
+.parts li.got{border-color:var(--ink);color:var(--ink);font-weight:700}
+.kicker{font-size:14px;font-weight:700;color:var(--red);margin-bottom:6px}
+.sups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0}
+@media(max-width:560px){.sups{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sup{text-align:left;background:var(--bg);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:6px;min-height:44px}
+.sup:hover:not(:disabled){background:var(--soft)}
+.sup .loc{font-size:14px;color:var(--mute)}
+.sup .pr{font-size:26px;font-weight:800;font-stretch:112%;line-height:1}
+.sup .pr small{font-size:13px;font-weight:500;color:var(--mute)}
+.sup ul{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.4}
+.sup li{margin-bottom:4px}
+.sup.bad{border-color:var(--red);background:var(--redbg)}
+.sup.pick{border-width:4px}
+.sup .mark{font-size:13px;font-weight:800}
+.sup.bad .mark{color:var(--red)}
+.sup li.flag{color:var(--red);font-weight:700}
+.sup:disabled{cursor:default}
+.why{display:grid;gap:8px;margin-top:8px}
+.why button{text-align:left;background:var(--bg);border:2px solid var(--ink);padding:12px 14px;min-height:44px;font-size:16px}
+.why button:hover:not(:disabled){background:var(--soft)}
+.why button.no{border-color:var(--red);color:var(--red);text-decoration:line-through}
+.why button.yes{background:var(--ink);color:var(--bg)}
+.msg{padding:12px 14px;margin-top:12px;border-left:6px solid var(--red);background:var(--redbg)}
+.win{margin-top:14px;padding:16px;background:var(--ink);color:var(--bg)}
+.win h3{font-size:22px}
+.win .lt{display:inline-block;background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:3px 8px;margin-bottom:8px}
+.go{background:var(--red);color:#fff;border:0;padding:14px 22px;font-weight:800;font-size:17px;min-height:48px;margin-top:14px}
+.go.alt{background:var(--ink);color:var(--bg)}
+.howto{margin:14px 0 0;padding-left:20px}
+.howto li{margin-bottom:6px}
+.guess{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.guess button{border:2px solid var(--ink);background:var(--bg);padding:14px;font-weight:800;font-size:18px;min-height:48px}
+.guess button:hover{background:var(--soft)}
+.chain{list-style:none;padding:0;margin:12px 0}
+.chain li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--soft);font-size:15px}
+.chain li b{font-weight:800}
+.chain .t{color:var(--mute)}
+.grade{font-size:clamp(30px,4vw,44px);font-weight:800;font-stretch:112%;line-height:1.05}
+.rules{border-top:10px solid var(--ink)}
+.rules .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 32px;margin-top:16px}
+.rules p{color:var(--mute);font-size:16px}
+.rules h3{color:var(--ink)}
+.ilo{columns:2 220px;padding-left:20px;margin:6px 0 0;color:var(--mute)}
+.sects{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sects span{border:2px solid var(--ink);padding:2px 8px;font-size:14px;font-weight:700}
+.sects span i{font-style:normal;color:var(--mute);font-weight:500}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--soft)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="in">
+    <div>
+      <h1>Clean Chain</h1>
+      <p class="lead">Trace a mystery product from the factory back to its raw materials. Pick suppliers that pass US forced labor rules, explain why, and earn the parts to build it.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sParts">0/5</b><span>parts earned</span></div>
+      <div class="stat"><b id="sScore">100</b><span>compliance score</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" style="padding-block:0 18px">
+  <div class="in">
+    <div class="dir"><span>Downstream: finished product</span><span>Upstream: raw materials</span></div>
+    <ol class="ladder" id="ladder"></ol>
+  </div>
+</section>
+
+<main class="band" style="padding-top:8px">
+  <div class="in">
+    <div>
+      <div class="bench" id="bench">
+        <canvas id="cv" aria-label="3D workbench showing the parts you have earned"></canvas>
+        <div class="tag" id="bTag">Mystery product<span>Earn parts to find out what it is</span></div>
+        <div class="q" id="bQ">?</div>
+        <div class="hint">Drag to turn</div>
+      </div>
+      <ul class="parts" id="parts"></ul>
+    </div>
+    <div id="card" aria-live="polite"></div>
+  </div>
+</main>
+
+<section class="band rules">
+  <div class="in">
+    <h2>The rules you are playing by</h2>
+    <div class="grid">
+      <div><h3>Downstream and upstream</h3><p>Downstream is the finished product and the factory that assembles it (Tier 1). Going upstream, you reach component makers (Tier 2), material processors (Tier 3) and raw materials (Tier 4). Forced labor often hides far upstream, where buyers rarely look.</p></div>
+      <div><h3>The rebuttable presumption</h3><p>Under the Uyghur Forced Labor Prevention Act (UFLPA), in force since June 2022, US Customs presumes that goods made wholly or in part in Xinjiang, China, or by a company on the UFLPA Entity List were made with forced labor, and blocks them at the border. An importer can only bring them in by proving otherwise with clear and convincing evidence.</p></div>
+      <div><h3>The Entity List</h3><p>A public US list of companies tied to forced labor in Xinjiang, including some outside Xinjiang that use workers moved there through state labor transfer programs. Goods from a listed company are presumed made with forced labor.</p></div>
+      <div><h3>High-priority sectors</h3><p>Materials US enforcement watches most closely, including:</p>
+        <div class="sects"><span>Apparel</span><span>Cotton</span><span>Tomatoes</span><span>Polysilicon</span><span>Aluminum <i>2024</i></span><span>PVC <i>2024</i></span><span>Seafood <i>2024</i></span><span>Caustic soda <i>2025</i></span><span>Copper <i>2025</i></span><span>Lithium <i>2025</i></span><span>Red dates <i>2025</i></span><span>Steel <i>2025</i></span></div></div>
+      <div><h3>The ILO's 11 forced labor indicators</h3>
+        <ul class="ilo"><li>Abuse of vulnerability</li><li>Deception</li><li>Restriction of movement</li><li>Isolation</li><li>Physical and sexual violence</li><li>Intimidation and threats</li><li>Retention of identity documents</li><li>Withholding of wages</li><li>Debt bondage</li><li>Abusive working and living conditions</li><li>Excessive overtime</li></ul></div>
+      <div><h3>Why audits are not enough</h3><p>In Xinjiang, auditors cannot work freely and workers risk punishment for speaking up, so US guidance warns that audits there may not be reliable. Anywhere, announced audits with interviews chosen by managers can miss what workers cannot say in front of their bosses.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="in">All suppliers and companies in the game are fictional. The rules come from the US Uyghur Forced Labor Prevention Act and the International Labour Organization's indicators of forced labor. For learning, not legal advice.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------------- game data: 4 products x 5 tiers ---------------- */
+const TIERS = {1: "Final assembly", 2: "Components", 3: "Processing", 4: "Raw materials"};
+const P = {
+solar: { name: "Solar panel", rounds: [
+ { t:1, stage:"Panel assembler", part:"Junction box", ask:"Which factory should assemble your product?",
+   s:[{n:"Sunreach Modules",loc:"Penang, Malaysia",pr:"$96",u:"per unit",f:["Shows you its own factory and workers' contracts","Buys solar cells from a broker who says they are clean","Can't say where the polysilicon in the cells was made"]},
+      {n:"Harbor Light Modules",loc:"Bac Ninh, Vietnam",pr:"$104",u:"per unit",f:["Gives you a supply chain map down to the polysilicon plant","Shares purchase orders, invoices and production records for each batch","Lets you check its records against its suppliers' records"]}],
+   ok:1, flag:2,
+   r:["Harbor Light can prove where every input came from; a supplier's promise is not evidence.","Vietnam is outside China, so anything made there is allowed in.","Sunreach is cheaper, so it must be cutting corners."],
+   ex:"Under the UFLPA, US Customs can hold a shipment until the importer proves where its inputs came from. Polysilicon is a high-priority sector, so “trust us” is not enough: you need documents that trace each tier back to the raw material.", tag:"Traceability"},
+ { t:2, stage:"Frame maker", part:"Aluminum frame", ask:"Who should make the aluminum frame?",
+   s:[{n:"Kestrel Metals",loc:"Jiangsu, China",pr:"$11",u:"per frame",f:["Factory is in eastern China, far from Xinjiang","Buys aluminum ingots from a trader that mixes metal from several smelters","One of those smelters is in Xinjiang"]},
+      {n:"Northline Extrusions",loc:"Ontario, Canada",pr:"$14",u:"per frame",f:["Buys ingots directly from one named smelter","Each shipment comes with a certificate naming the smelter","Links every frame batch to its ingots"]}],
+   ok:1, flag:2,
+   r:["If any part of a product is made in Xinjiang, even mixed in, the whole product is presumed made with forced labor.","Aluminum is low risk, so its source doesn't matter.","Kestrel's factory is outside Xinjiang, so it's fine."],
+   ex:"The law covers goods made “wholly or in part” in Xinjiang. Once Xinjiang metal is blended in, it can't be separated out, so the whole batch is tainted. Aluminum has been a high-priority sector since 2024.", tag:"Wholly or in part"},
+ { t:2, stage:"Glass maker", part:"Glass cover", ask:"Who should make the glass cover?",
+   s:[{n:"Brightpane Glass",loc:"Johor, Malaysia",pr:"$9",u:"per sheet",f:["Passed a social audit last year","The audit was announced weeks ahead, and managers chose which workers were interviewed","Workers' passports are kept in the HR office “for safekeeping”"]},
+      {n:"Clearview Glassworks",loc:"Bursa, Türkiye",pr:"$10",u:"per sheet",f:["Workers keep their own passports and ID cards","An independent group interviews workers off-site, without managers","Runs an anonymous hotline in workers' own languages"]}],
+   ok:1, flag:2,
+   r:["Holding workers' identity documents is a sign of forced labor: it stops them from leaving.","Brightpane passed an audit, so it meets the standard.","Keeping passports safe is a normal HR service."],
+   ex:"The International Labour Organization (ILO) lists 11 indicators of forced labor, and keeping workers' identity documents is one. A passed audit doesn't settle it: announced audits with interviews picked by managers often miss what workers can't say in front of their bosses.", tag:"ILO indicator: ID documents"},
+ { t:3, stage:"Backsheet film maker", part:"Backsheet", ask:"Who should make the PVC backsheet that seals the panel?",
+   s:[{n:"Eastgate Polymers",loc:"Anhui, China",pr:"$3",u:"per sheet",f:["Plant is about 3,000 km from Xinjiang","Part of its workforce arrived through a government “labor transfer” program from Xinjiang","Those workers live in a separate dormitory with minders and can't leave freely"]},
+      {n:"Lakeshore Films",loc:"Gujarat, India",pr:"$4",u:"per sheet",f:["Hires workers directly; no agencies or government programs","Workers can quit with normal notice and leave the site freely","Buys PVC resin from a named plant, with records"]}],
+   ok:1, flag:1,
+   r:["State labor transfer programs move Uyghur workers into factories outside Xinjiang, so location alone doesn't make a supplier safe.","Eastgate is far from Xinjiang, so the law doesn't apply.","Any factory with a dormitory uses forced labor."],
+   ex:"The US government has documented programs that move Uyghur workers to factories in other parts of China. Minders, restricted movement and no real choice to leave point to forced labor. Dormitories alone are common; control over workers is the red flag. PVC has been a high-priority sector since 2024.", tag:"Labor transfers"},
+ { t:4, stage:"Polysilicon refiner", part:"Solar cells", ask:"Who should supply the polysilicon your solar cells are made from?",
+   s:[{n:"Redstone Polysilicon",loc:"China",pr:"30% off",u:"market price",f:["Its name matches a company on the UFLPA Entity List","Sends a signed letter saying it uses no forced labor","Offers a big discount for a long contract"]},
+      {n:"Fjordline Silicon",loc:"Norway",pr:"Market",u:"price",f:["Refines quartz from a named mine","Not on any US restricted list","Shares energy, production and shipping records"]}],
+   ok:1, flag:0,
+   r:["Goods from a company on the UFLPA Entity List are presumed made with forced labor and blocked at the US border.","The signed letter proves Redstone is clean.","The Entity List is only a warning, not a ban."],
+   ex:"Goods from a company on the Entity List can't enter the US unless the importer proves, with clear and convincing evidence, that no forced labor was used: a very high bar. A letter the supplier wrote itself doesn't come close.", tag:"Entity List"}
+]},
+laptop: { name: "Laptop", rounds: [
+ { t:1, stage:"Laptop assembler", part:"Keyboard", ask:"Which factory should assemble your product?",
+   s:[{n:"Copperleaf Electronics",loc:"Selangor, Malaysia",pr:"$410",u:"per unit",f:["Migrant workers paid recruitment agents fees worth about six months' wages","Workers' pay is cut each month to repay those debts","Modern factory with a clean safety record"]},
+      {n:"Arrow Bay Manufacturing",loc:"Guadalajara, Mexico",pr:"$425",u:"per unit",f:["Follows an “employer pays” rule: the company pays all hiring costs","Paid back fees that earlier workers were charged","Workers get itemized payslips"]}],
+   ok:1, flag:1,
+   r:["Making workers pay off a hiring debt traps them in the job: that's debt bondage.","Recruitment fees are the agent's business, not the factory's.","A clean safety record means workers are treated fairly."],
+   ex:"Debt bondage is one of the ILO's forced labor indicators and one of the most common worldwide. A worker who owes months of wages can't afford to quit. Responsible buyers require the “employer pays” principle.", tag:"ILO indicator: debt bondage"},
+ { t:2, stage:"Display maker", part:"Screen", ask:"Who should make the screen?",
+   s:[{n:"Lotus Display",loc:"Hai Phong, Vietnam",pr:"$58",u:"per screen",f:["Final assembly and testing happen in Vietnam","The glass panels are made at a sister plant in Xinjiang","Ships with a “Made in Vietnam” label"]},
+      {n:"Summit Optics",loc:"Gyeonggi, South Korea",pr:"$63",u:"per screen",f:["Makes its own glass panels in South Korea","Lists every input supplier with locations","Shares batch records"]}],
+   ok:1, flag:1,
+   r:["A “Made in Vietnam” label doesn't help: the screen was still made in part in Xinjiang.","Only the country on the label matters to US Customs.","Screens aren't a high-priority sector, so they aren't checked."],
+   ex:"Sending a part through another country for finishing doesn't remove the presumption. If any stage happened in Xinjiang, the law applies, whatever the label says.", tag:"Made in part"},
+ { t:3, stage:"Copper foil maker", part:"Circuit board", ask:"Who should supply the copper for the circuit board?",
+   s:[{n:"Ironbridge Copper",loc:"Busan, South Korea",pr:"$7",u:"per kg",f:["Buys copper from a trader","The trader lists the origin only as “mixed sources”","Says tracing copper is “impossible”"]},
+      {n:"Andes Foil Co.",loc:"Santiago, Chile",pr:"$8",u:"per kg",f:["Buys copper from a named smelter","Smelter certificates link each lot to its mines","Lets you check its records"]}],
+   ok:1, flag:1,
+   r:["Copper is a high-priority sector, so you need records that trace it to the smelter and mine.","Copper can't be traced, so no one expects you to.","Customs only looks at the finished laptop, not its materials."],
+   ex:"In 2025 US enforcement added copper, lithium, steel, caustic soda and red dates to its high-priority sectors. Importers should expect extra scrutiny and must trace materials, not just finished goods.", tag:"High-priority sectors"},
+ { t:3, stage:"Lithium processor", part:"Battery", ask:"Who should supply the lithium for the battery?",
+   s:[{n:"Westwind Energy Materials",loc:"Xinjiang, China",pr:"$31",u:"per cell set",f:["Its lithium processing plant is in Xinjiang","Shows a clean social audit","Auditors visited with local officials present"]},
+      {n:"Coral Coast Lithium",loc:"Western Australia",pr:"$34",u:"per cell set",f:["Mines and processes lithium in Australia","Workers are covered by national labor law and unions","Shares production and shipping records"]}],
+   ok:1, flag:0,
+   r:["Anything made in Xinjiang is presumed made with forced labor, and audits there can't be trusted because workers can't speak freely.","A clean audit is enough to prove there's no forced labor.","Lithium isn't covered because it's a raw material."],
+   ex:"Audit firms have said they can't work freely in Xinjiang: officials may be present and workers risk punishment for speaking up. US guidance warns that audits there may not be reliable. Lithium has been a high-priority sector since 2025.", tag:"Audits in Xinjiang"},
+ { t:4, stage:"Aluminum smelter", part:"Aluminum case", ask:"Who should smelt the aluminum for the case?",
+   s:[{n:"Coldwater Aluminium",loc:"Iceland",pr:"$22",u:"per case",f:["Smelter runs on renewable power","Publishes where its raw materials come from","Workers are unionized"]},
+      {n:"Highplain Aluminum",loc:"Xinjiang, China",pr:"$16",u:"per case",f:["Smelter is in Xinjiang","Holds an international environmental certificate","Offers a long-term discount"]}],
+   ok:0, flag:0,
+   r:["Aluminum smelted in Xinjiang is presumed made with forced labor, whatever certificates it holds.","An environmental certificate also proves fair labor.","Big smelters are too automated to involve forced labor."],
+   ex:"Environmental and quality certificates don't check for forced labor. Xinjiang is a major aluminum-producing region, and aluminum has been a high-priority sector since 2024.", tag:"Certificates aren't proof"}
+]},
+ebike: { name: "E-bike", rounds: [
+ { t:1, stage:"Bike assembler", part:"Saddle", ask:"Which factory should assemble your product?",
+   s:[{n:"Pedalworks",loc:"Taichung, Taiwan",pr:"$620",u:"per unit",f:["Pays wages on time each month into workers' own accounts","Overtime is voluntary and paid at a higher rate","Has a worker committee that meets with managers"]},
+      {n:"Velocity Assembly",loc:"Rayong, Thailand",pr:"$560",u:"per unit",f:["Holds back new workers' first three months of pay as a “deposit”","Workers who quit early lose the deposit","Brand-new automated line"]}],
+   ok:0, flag:0,
+   r:["Withholding wages so workers can't afford to quit is a forced labor indicator.","A deposit is a normal way to stop workers from quitting.","Automated lines can't involve forced labor."],
+   ex:"Withholding wages is on the ILO's list of forced labor indicators. When leaving means losing months of pay, workers aren't truly free to go.", tag:"ILO indicator: withheld wages"},
+ { t:2, stage:"Motor maker", part:"Motor", ask:"Who should make the motor?",
+   s:[{n:"Torque Drive",loc:"Wrocław, Poland",pr:"$88",u:"per motor",f:["Names all its sub-suppliers for magnets and copper wire","Lets you contact them to confirm","Updates its supplier map every year"]},
+      {n:"Gearhub Motors",loc:"Singapore",pr:"$79",u:"per motor",f:["Won't name its sub-suppliers: “trade secret”","Says all its parts are “ethically sourced”","Offers 10% off if you sign this week"]}],
+   ok:0, flag:0,
+   r:["If you can't see who made the parts, you can't prove they're clean, and the burden of proof is on you, the importer.","“Ethically sourced” is a legal guarantee.","Sub-suppliers are the supplier's responsibility, not yours."],
+   ex:"If US Customs detains a shipment, the importer has to produce supply chain records showing the goods are clean. A supplier that hides its sources leaves you with nothing to show.", tag:"Burden of proof"},
+ { t:2, stage:"Battery maker", part:"Battery pack", ask:"Who should make the battery pack?",
+   s:[{n:"Brightcell Packs",loc:"Penang, Malaysia",pr:"$140",u:"per pack",f:["Assembles packs in Malaysia","Buys its cells from a plant in Xinjiang","That plant says its workers are “vocational training graduates”"]},
+      {n:"Northstar Batteries",loc:"Győr, Hungary",pr:"$152",u:"per pack",f:["Makes its own cells in Europe","Lithium comes from a named refinery, with records","Workers hired directly with written contracts"]}],
+   ok:1, flag:1,
+   r:["The cells are made in Xinjiang, so the pack is presumed made with forced labor; “vocational training” is what China's government called its detention camps.","Final assembly in Malaysia makes the pack Malaysian.","Training programs show the workers are learning skills."],
+   ex:"China's government called the camps where it held Uyghurs “vocational education and training centers.” People sent from them to factories had little choice. Lithium has been a high-priority sector since 2025.", tag:"“Vocational training”"},
+ { t:3, stage:"Steel tube maker", part:"Steel frame", ask:"Who should supply the steel tubing for the frame?",
+   s:[{n:"Bluefield Steel",loc:"Minas Gerais, Brazil",pr:"$24",u:"per frame",f:["Makes tubing from steel coil it rolls itself","Coil comes from one named mill, with mill certificates","Lets you test samples"]},
+      {n:"Harbor Tube",loc:"Batam, Indonesia",pr:"$19",u:"per frame",f:["Buys coil from a trader that mixes steel from several mills","One of those mills is on the UFLPA Entity List","Can't say which coil went into your order"]}],
+   ok:0, flag:1,
+   r:["If steel from an Entity List mill may be in your order and can't be separated, you can't prove your frames are clean.","One mill out of many is too small to matter.","Steel is a low-risk material."],
+   ex:"Mixing inputs from many sources is called commingling. Unless the supplier can trace which steel went into which order, one Entity List input taints the whole batch. Steel has been a high-priority sector since 2025.", tag:"Commingling"},
+ { t:4, stage:"Alumina refinery", part:"Wheels", ask:"Who should refine the alumina used to make the aluminum wheels?",
+   s:[{n:"Southern Cross Alumina",loc:"Queensland, Australia",pr:"$410",u:"per tonne",f:["Refines local bauxite into alumina","Buys caustic soda from a named plant in Australia","Shares chemical purchase records"]},
+      {n:"Saltflat Alumina",loc:"Shandong, China",pr:"$350",u:"per tonne",f:["Buys its caustic soda from a chemical plant in Xinjiang","Says chemicals “aren't part of the product”","Refines imported bauxite"]}],
+   ok:0, flag:0,
+   r:["Caustic soda is on the US high-priority list, so where it's made needs checking like any other input.","Chemicals used in processing never matter.","Wheels aren't covered by the law."],
+   ex:"Caustic soda is used to refine bauxite into alumina, the step before aluminum. It was added to the high-priority list in 2025, so enforcement looks deep into processing, not just the finished metal.", tag:"Hidden inputs"}
+]},
+hoodie: { name: "Hoodie", rounds: [
+ { t:1, stage:"Sewing factory", part:"Hood", ask:"Which factory should sew your product?",
+   s:[{n:"Riverside Apparel",loc:"Dhaka, Bangladesh",pr:"$8.40",u:"per unit",f:["Dormitory gates are locked from 9 p.m. to 6 a.m.","Workers need a manager's permission to leave on weekends","Pays above the minimum wage"]},
+      {n:"Seaside Stitch",loc:"Porto, Portugal",pr:"$9.10",u:"per unit",f:["Workers live where they choose","Free to come and go; shifts posted a week ahead","Pays the legal wage plus overtime premiums"]}],
+   ok:1, flag:0,
+   r:["Locking workers in and controlling when they leave restricts their freedom of movement, a forced labor indicator.","Good pay makes up for the rules.","Locked gates are just for safety."],
+   ex:"Restriction of movement is an ILO forced labor indicator. Higher pay doesn't fix it: workers must be free to leave both the workplace and their housing.", tag:"ILO indicator: movement"},
+ { t:2, stage:"Zipper maker", part:"Zipper", ask:"Who should make the zipper?",
+   s:[{n:"Quicklink Zippers",loc:"Osaka, Japan",pr:"$0.60",u:"per zipper",f:["Workers can report problems by anonymous hotline in their own language","An independent group checks every report","Fixes problems and tells workers what changed"]},
+      {n:"Zipline Trims",loc:"Colombo, Sri Lanka",pr:"$0.45",u:"per zipper",f:["Only lets you talk to workers chosen by managers, in a manager's office","Has no way for workers to raise complaints","Says “our workers have no complaints”"]}],
+   ok:0, flag:0,
+   r:["Workers need a safe way to speak up; interviews chosen and watched by managers don't show real conditions.","No complaints means no problems.","Grievance hotlines are only needed in Xinjiang."],
+   ex:"Responsible sourcing depends on worker voice: safe, anonymous ways to report abuse and interviews away from managers. It's also why audits in Xinjiang are unreliable: workers there can't speak freely.", tag:"Worker voice"},
+ { t:2, stage:"Fabric mill", part:"Body", ask:"Which mill should make the cotton fabric?",
+   s:[{n:"Bluebell Textiles",loc:"Faisalabad, Pakistan",pr:"$2.10",u:"per metre",f:["Says its fabric uses only Pakistani cotton","A lab isotope test of the fabric matches cotton grown in Xinjiang","Can't show its yarn purchase records"]},
+      {n:"Delta Knits",loc:"Alexandria, Egypt",pr:"$2.40",u:"per metre",f:["Uses cotton from named US farms","An isotope test matches the claimed region","Records connect fabric to yarn to cotton bales"]}],
+   ok:1, flag:1,
+   r:["Testing can show where cotton was grown; when the test and the paperwork disagree, the supplier's claim fails.","A supplier's statement of origin is enough.","Cotton from different places can't be told apart."],
+   ex:"Isotope testing reads chemical traces that soil, water and climate leave in plant fibers, which can point to where cotton grew. US Customs has used such tests. Claims must match the evidence.", tag:"Testing the claim"},
+ { t:3, stage:"Yarn spinner", part:"Drawstrings", ask:"Who should spin the cotton yarn?",
+   s:[{n:"Tarim Spinning",loc:"Xinjiang, China",pr:"$1.90",u:"per kg",f:["Spinning mill is in Xinjiang","Says its workers are well paid and happy","Offers yarn 20% below market"]},
+      {n:"Piedmont Yarns",loc:"North Carolina, USA",pr:"$2.40",u:"per kg",f:["Spins US-grown cotton","Bale IDs link the yarn to the cotton gin","Allows unannounced visits"]}],
+   ok:1, flag:0,
+   r:["Yarn spun in Xinjiang is presumed made with forced labor, no matter what the mill says about its workers.","Happy workers prove there's no forced labor.","Yarn is too small a part to count."],
+   ex:"The presumption covers everything made in Xinjiang, which grows most of China's cotton. Cotton and apparel were among the first high-priority sectors.", tag:"Rebuttable presumption"},
+ { t:4, stage:"Cotton grower", part:"Sleeves", ask:"Where should the raw cotton come from?",
+   s:[{n:"Tarim Valley Cotton",loc:"Xinjiang, China",pr:"$1.40",u:"per kg",f:["Grows cotton in Xinjiang","Says its cotton is machine-picked, so no forced labor is involved","Ships through a trading company in another country"]},
+      {n:"Cerrado Fiber",loc:"Mato Grosso, Brazil",pr:"$1.70",u:"per kg",f:["Tags each bale with its farm","Shares farm and gin records","Is checked by an independent program"]}],
+   ok:1, flag:1,
+   r:["Cotton grown in Xinjiang is presumed made with forced labor, however it was picked or shipped.","Machine-picked cotton can't involve forced labor.","Raw cotton isn't covered, only finished clothes."],
+   ex:"The presumption applies to the region, not to one task. Forced labor can enter at planting, ginning, processing or transport, so it doesn't matter how the cotton was picked or which country it was shipped through.", tag:"The whole region"}
+]}
+};
+const KEYS = Object.keys(P);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------------- state ---------------- */
+let S;
+const fresh = prev => ({ p: shuffle(KEYS.filter(k => k !== prev))[0], i: 0, step: "intro", mis: 0, so: [0, 1], ro: [0, 1, 2], badS: [], badR: [], got: [], picks: [], guess: null, bonus: 0 });
+const score = () => Math.max(0, 100 - S.mis * 10) + S.bonus;
+const R = () => P[S.p].rounds[S.i];
+
+/* ---------------- 3D workbench ---------------- */
+const cv = $("cv"), bench = $("bench");
+let three = null;
+const has3D = typeof THREE !== "undefined";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (has3D) {
+  const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, .9));
+  const sun = new THREE.DirectionalLight(0xffffff, .9); sun.position.set(4, 6, 5); scene.add(sun);
+  const root = new THREE.Group(); scene.add(root);
+  three = { ren, scene, cam, root, parts: [], rx: .32, ry: -.6, drag: null, t0: 0 };
+  const ro = new ResizeObserver(() => { const w = bench.clientWidth, h = bench.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
+  ro.observe(bench);
+  cv.addEventListener("pointerdown", e => { three.drag = { x: e.clientX, y: e.clientY, rx: three.rx, ry: three.ry }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { const d = three.drag; if (!d) return; three.ry = d.ry + (e.clientX - d.x) * .01; three.rx = Math.max(-.6, Math.min(1.1, d.rx + (e.clientY - d.y) * .01)); });
+  cv.addEventListener("pointerup", () => three.drag = null);
+  cv.addEventListener("pointercancel", () => three.drag = null);
+  const loop = now => {
+    const t = now / 1000;
+    if (!three.drag && !reduce) three.ry += .004;
+    root.rotation.set(three.rx, three.ry, 0);
+    three.parts.forEach((p, i) => {
+      if (!p.g.visible) return;
+      p.pop = Math.min(1, p.pop + .04);
+      const target = p.goal ? 1 : 0;
+      if (p.goal && t < p.start) { /* wait for stagger */ } else p.k += (target - p.k) * .06;
+      const off = p.e.clone().multiplyScalar(1 - p.k);
+      const bob = reduce || p.goal ? 0 : Math.sin(t * 1.6 + i) * .05;
+      p.g.position.set(off.x, off.y + bob, off.z);
+      const sc = .6 + .4 * (1 - (1 - p.pop) ** 3); p.g.scale.setScalar(sc);
+    });
+    ren.render(scene, cam);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .1 }, o));
+const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
+const rod = (a, b, r, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A); const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 14), m); c.position.copy(A).add(B).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return c; };
+const grp = (...ms) => { const g = new THREE.Group(); ms.forEach(m => g.add(m)); return g; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const BUILD = {
+  solar() {
+    const alu = M(0xc8ccd2, { metalness: .8, roughness: .3 }), cell = M(0x1c2d6e, { metalness: .4, roughness: .35 }), wh = M(0xf2f2f2), blk = M(0x222222);
+    const glass = M(0xcfeaff, { transparent: true, opacity: .28, roughness: .05 });
+    const cells = new THREE.Group();
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) cells.add(box(.46, .46, .02, cell, -1.25 + i * .5, -.75 + j * .5, .02));
+    return { cam: [0, .2, 7.2], parts: [
+      [grp(box(.5, .3, .12, blk, 0, .55, -.12), rod([0, .4, -.14], [0, -.3, -.6], .025, blk)), V(0, .3, -1.9)],
+      [grp(box(3.3, .12, .14, alu, 0, 1.08, 0), box(3.3, .12, .14, alu, 0, -1.08, 0), box(.12, 2.28, .14, alu, -1.59, 0, 0), box(.12, 2.28, .14, alu, 1.59, 0, 0)), V(0, 0, 0)],
+      [grp(box(3.1, 2.05, .03, glass, 0, 0, .06)), V(0, .1, 1.8)],
+      [grp(box(3.1, 2.05, .02, wh, 0, 0, -.04)), V(0, -.1, -1.0)],
+      [cells, V(0, 0, .9)]
+    ]};
+  },
+  laptop() {
+    const alu = M(0xbfc3c9, { metalness: .75, roughness: .32 }), dk = M(0x1e1e1e), scr = M(0x0d2a4a, { roughness: .2, emissive: 0x0a2240, emissiveIntensity: .5 }), pcb = M(0x1f7a3a), bat = M(0x4a4f57);
+    const keys = new THREE.Group(); keys.add(box(2.5, .02, .9, dk, 0, .07, -.3));
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) keys.add(box(.16, .03, .16, M(0x2c2c2c), -1.1 + i * .2, .09, -.62 + j * .21));
+    const lid = new THREE.Group(); lid.add(box(3, 2, .06, alu, 0, 1, 0)); lid.add(box(2.7, 1.7, .01, scr, 0, 1, .035)); lid.position.set(0, .06, -1); lid.rotation.x = -.18;
+    return { cam: [0, .6, 7], parts: [
+      [keys, V(0, 1.3, .4)],
+      [grp(lid), V(0, .9, -.9)],
+      [grp(box(2.4, .03, 1.4, pcb, 0, .0, -.1), box(.35, .04, .35, dk, -.5, .03, -.2), box(.25, .04, .25, dk, .4, .03, -.3)), V(0, -1.0, 0)],
+      [grp(box(1.6, .05, .5, bat, 0, -.01, .6)), V(0, -1.7, .6)],
+      [grp(box(3, .12, 2, alu, 0, 0, 0), box(.9, .01, .5, M(0xd8dbe0, { metalness: .6, roughness: .25 }), 0, .065, .6)), V(0, 0, 0)]
+    ]};
+  },
+  ebike() {
+    const steel = M(0x2b5d8a, { metalness: .5, roughness: .35 }), alu = M(0xc8ccd2, { metalness: .8, roughness: .3 }), blk = M(0x1c1c1c), bat = M(0x33373d);
+    const R = [-1.15, .68, 0], F = [1.2, .68, 0], B = [0, .55, 0], S = [-.35, 1.5, 0], H = [.85, 1.55, 0], Hb = [.95, 1.22, 0];
+    const frame = grp(rod(B, S, .045, steel), rod(S, H, .04, steel), rod(B, Hb, .055, steel), rod(B, R, .03, steel), rod(S, R, .028, steel), rod(Hb, F, .035, steel), rod(H, Hb, .05, steel), rod(H, [.78, 1.85, 0], .03, steel), rod([.78, 1.85, -.38], [.78, 1.85, .38], .03, blk));
+    const wheel = c => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.TorusGeometry(.66, .07, 12, 40), blk); const r = new THREE.Mesh(new THREE.TorusGeometry(.6, .025, 8, 40), alu); g.add(t, r); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.add(rod([0, 0, 0], [Math.cos(a) * .6, Math.sin(a) * .6, 0], .01, alu)); } g.position.set(...c); return g; };
+    const mid = [(B[0] + Hb[0]) / 2, (B[1] + Hb[1]) / 2, 0], ang = Math.atan2(Hb[1] - B[1], Hb[0] - B[0]);
+    const pack = box(.75, .17, .17, bat, mid[0], mid[1] + .02, 0); pack.rotation.z = ang;
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .16, 24), M(0x55595f, { metalness: .6 })); motor.rotation.x = Math.PI / 2; motor.position.set(...R);
+    const seat = box(.46, .08, .2, blk, -.4, 1.72, 0);
+    return { cam: [0, .9, 7], parts: [
+      [grp(seat, rod([-.38, 1.5, 0], [-.4, 1.7, 0], .025, alu)), V(0, .9, 0)],
+      [grp(motor), V(-.2, -.3, 1.5)],
+      [grp(pack), V(.3, -.2, 1.6)],
+      [frame, V(0, 0, 0)],
+      [grp(wheel(R), wheel(F)), V(0, 0, -1.6)]
+    ]};
+  },
+  hoodie() {
+    const cloth = M(0x4a6283, { roughness: .9 }), metal = M(0xb9bdc3, { metalness: .8, roughness: .3 }), wh = M(0xf1f1f1, { roughness: .8 });
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(.58, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), cloth); hood.position.set(0, 1.02, -.12); hood.scale.set(1, 1.05, .95); hood.rotation.x = -.35;
+    const body = grp(box(1.8, 2.1, .7, cloth, 0, 0, 0), box(1.1, .5, .04, M(0x41587a, { roughness: .9 }), 0, -.55, .37), box(1.82, .14, .72, M(0x3f5574, { roughness: .9 }), 0, -1.06, 0));
+    return { cam: [0, .2, 7.2], parts: [
+      [grp(hood), V(0, 1.1, -.4)],
+      [grp(box(.06, 2.0, .02, metal, 0, .02, .37)), V(0, 0, 1.3)],
+      [body, V(0, 0, 0)],
+      [grp(rod([-.18, .95, .37], [-.22, .4, .4], .02, wh), rod([.18, .95, .37], [.22, .4, .4], .02, wh)), V(0, .3, 1.8)],
+      [grp(rod([-.85, .85, 0], [-1.4, -.85, 0], .27, cloth), rod([.85, .85, 0], [1.4, -.85, 0], .27, cloth)), V(0, -.2, -1.4)]
+    ]};
+  }
+};
+function build3D() {
+  if (!three) return;
+  three.root.clear(); three.parts = [];
+  const b = BUILD[S.p](); three.cam.position.set(...b.cam); three.cam.position.applyAxisAngle(V(1, 0, 0), -.08); three.cam.lookAt(0, .1, 0);
+  b.parts.forEach(([g, e], i) => { g.visible = S.got.includes(i); three.root.add(g); three.parts.push({ g, e, k: S.step === "end" ? 1 : 0, pop: 1, goal: S.step === "end", start: 0 }); });
+}
+const show3D = i => { if (!three) return; const p = three.parts[i]; p.g.visible = true; p.pop = 0; };
+const assemble = () => { if (!three) return; const t = performance.now() / 1000; three.parts.forEach((p, i) => { p.goal = true; p.start = t + i * .35; }); };
+
+/* ---------------- render ---------------- */
+function head() {
+  $("sParts").textContent = S.got.length + "/5";
+  $("sScore").textContent = score();
+  const rs = P[S.p].rounds, known = S.step === "end";
+  $("ladder").innerHTML = `<li class="${S.step === "intro" ? "now" : "done"}"><b>Your company</b>Sells the product</li>` +
+    rs.map((r, i) => `<li class="${S.got.includes(i) ? "done" : (i === S.i && !["intro", "guess", "end"].includes(S.step) ? "now" : "")}"><b>Tier ${r.t}</b>${esc(i <= S.i || known || S.got.includes(i) ? r.stage : TIERS[r.t])}</li>`).join("");
+  $("parts").innerHTML = rs.map((r, i) => `<li class="${S.got.includes(i) ? "got" : ""}">${S.got.includes(i) ? esc(r.part) : "Part " + (i + 1)}</li>`).join("");
+  $("bQ").hidden = S.got.length > 0;
+  $("bTag").innerHTML = known ? `${esc(P[S.p].name)}<span>Built from a verified supply chain</span>` : `Mystery product<span>${S.got.length ? S.got.length + " of 5 parts earned" : "Earn parts to find out what it is"}</span>`;
+}
+
+function card() {
+  const c = $("card");
+  if (S.step === "intro") {
+    c.innerHTML = `<div class="kicker">How to play</div><h2>You run a brand. Prove your supply chain is clean.</h2>
+      <p>Your company sells a product, but you don't know what it is yet. To build it, you'll work upstream, one tier at a time, from the factory that assembles it to the raw materials.</p>
+      <ol class="howto"><li>At each tier, two suppliers compete for your order. Pick the one you can legally and ethically use.</li><li>Then explain <b>why</b>. Both right earns you a part.</li><li>Wrong answers cost 10 points, and you try again.</li><li>With all five parts, guess the product and watch it come together.</li></ol>
+      <button class="go" id="start">Start tracing</button>`;
+    return;
+  }
+  if (S.step === "guess") {
+    const opts = shuffle(KEYS);
+    c.innerHTML = `<div class="kicker">All five parts verified</div><h2>What are you building?</h2><p>Guess right for 10 bonus points. Then watch it assemble.</p>
+      <div class="guess">${opts.map(k => `<button data-g="${k}">${esc(P[k].name)}</button>`).join("")}</div>`;
+    return;
+  }
+  if (S.step === "end") {
+    const sc = score(), rs = P[S.p].rounds;
+    const grade = S.mis <= 1 ? "Clean chain: cleared by Customs" : S.mis <= 4 ? "Cleared, after a closer look" : "Shipment detained for review";
+    c.innerHTML = `<div class="kicker">${S.guess === S.p ? "You guessed it. +10 points" : "The answer: " + esc(P[S.p].name) + "."}</div>
+      <h2>Your ${esc(P[S.p].name.toLowerCase())} is built</h2>
+      <div class="grade">${sc} points</div><p style="color:var(--mute)">${esc(grade)} · ${S.mis} wrong answer${S.mis === 1 ? "" : "s"}</p>
+      <h3 style="margin-top:16px">Your verified supply chain</h3>
+      <ul class="chain">${rs.map((r, i) => `<li><span class="t">Tier ${r.t}<br>${esc(r.stage)}</span><span><b>${esc(r.s[r.ok].n)}</b>, ${esc(r.s[r.ok].loc)}<br>Lesson: ${esc(r.tag)}</span></li>`).join("")}</ul>
+      <button class="go" id="again">Play again with a new product</button>`;
+    return;
+  }
+  const r = R(), chosen = S.step !== "pick";
+  const sups = S.so.map(k => {
+    const s = r.s[k], bad = S.badS.includes(k), good = chosen && k === r.ok;
+    return `<button class="sup${bad ? " bad" : ""}${good ? " pick" : ""}" data-s="${k}" ${chosen || bad ? "disabled" : ""}>
+      ${bad ? `<span class="mark">Rejected: red flag</span>` : good ? `<span class="mark">Chosen supplier</span>` : ""}
+      <h3>${esc(s.n)}</h3><span class="loc">${esc(s.loc)}</span><span class="pr">${esc(s.pr)} <small>${esc(s.u)}</small></span>
+      <ul>${s.f.map((f, j) => `<li class="${bad && k !== r.ok && j === r.flag ? "flag" : ""}">${esc(f)}</li>`).join("")}</ul></button>`;
+  }).join("");
+  let low = "";
+  if (S.step === "pick" && S.badS.length) low = `<div class="msg"><b>That supplier fails.</b> Look at the line marked in red, then choose again.</div>`;
+  if (S.step === "why") low = `<h3 style="margin-top:6px">Why is ${esc(r.s[r.ok].n)} the right choice?</h3><div class="why">${S.ro.map(k => `<button data-r="${k}" class="${S.badR.includes(k) ? "no" : ""}" ${S.badR.includes(k) ? "disabled" : ""}>${esc(r.r[k])}</button>`).join("")}</div>` +
+    (S.badR.length ? `<div class="msg">That reasoning doesn't hold up. Try another.</div>` : "");
+  if (S.step === "done") low = `<div class="why"><button class="yes" disabled>${esc(r.r[0])}</button></div>
+    <div class="win"><span class="lt">${esc(r.tag)}</span><h3>Part earned: ${esc(r.part)}</h3><p style="margin:0">${esc(r.ex)}</p></div>
+    <button class="go" id="next">${S.i < 4 ? "Go upstream to Tier " + P[S.p].rounds[S.i + 1].t : "Assemble your product"}</button>`;
+  c.innerHTML = `<div class="kicker">Tier ${r.t} · ${esc(TIERS[r.t])} · ${esc(r.stage)}</div><h2>${esc(r.ask)}</h2>
+    <p style="color:var(--mute);margin:0">You need this supplier for: <b style="color:var(--ink)">${esc(r.part)}</b></p>
+    <div class="sups">${sups}</div>${low}`;
+}
+const draw = () => { head(); card(); };
+
+/* ---------------- actions ---------------- */
+const newRound = () => { S.so = shuffle([0, 1]); S.ro = shuffle([0, 1, 2]); S.badS = []; S.badR = []; S.step = "pick"; };
+$("card").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "start") { newRound(); draw(); $("card").querySelector("h2")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); return; }
+  if (b.id === "again") { const prev = S.p; S = fresh(prev); build3D(); newRound(); draw(); return; }
+  if (b.id === "next") { if (S.i < 4) { S.i++; newRound(); } else S.step = "guess"; draw(); $("card").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); return; }
+  if (b.dataset.g) { S.guess = b.dataset.g; S.bonus = S.guess === S.p ? 10 : 0; S.step = "end"; assemble(); draw(); return; }
+  const r = S.step === "pick" || S.step === "why" ? R() : null;
+  if (b.dataset.s && S.step === "pick") { const k = +b.dataset.s; if (k === r.ok) S.step = "why"; else { S.badS.push(k); S.mis++; } draw(); return; }
+  if (b.dataset.r && S.step === "why") { const k = +b.dataset.r; if (k === 0) { S.step = "done"; S.got.push(S.i); show3D(S.i); } else { S.badR.push(k); S.mis++; } draw(); }
+});
+
+/* ---------------- boot ---------------- */
+const start = data => {
+  S = data && data.p && P[data.p] ? Object.assign(fresh(), data) : fresh();
+  build3D(); draw();
+};
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+if (!has3D) $("bTag").innerHTML = "Mystery product<span>3D view unavailable; the game still works</span>";
+}
+</script>
+</body>
+</html>
